@@ -16,7 +16,8 @@ public final class IconBank {
     public private(set) var classKeys: Set<String> = []
 
     /// 从指定 bundle 加载（默认 SwiftPM 资源 bundle；App 内通过 Bundle.module 生成）
-    public init(bundle: Bundle = .module) throws {
+    public init(bundle: Bundle? = nil) throws {
+        let bundle = bundle ?? Bundle.module
         let indexURL = bundle.url(forResource: "templates_index", withExtension: "json")
         let binURL = bundle.url(forResource: "templates", withExtension: "bin")
         guard let iu = indexURL, let bu = binURL else {

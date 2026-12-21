@@ -54,8 +54,8 @@ public enum FrameGeometry {
         let dh = (rot == 3) ? H : W
         var out = [UInt8](repeating: 0, count: W * H * 4)
         let srcArr = raw.bgra
-        srcArr.withUnsafeBufferPointer { (src: UnsafeBufferPointer<UInt8>) in
-            out.withUnsafeMutableBufferPointer { (dst: UnsafeMutableBufferPointer<UInt8>) in
+        srcArr.withUnsafeBufferPointer { src in
+            out.withUnsafeMutableBufferPointer { dst in
                 for yp in 0..<dh {
                     let dstRow = yp * dw
                     for xp in 0..<dw {

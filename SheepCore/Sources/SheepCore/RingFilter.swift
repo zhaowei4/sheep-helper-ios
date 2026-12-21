@@ -11,17 +11,18 @@ public struct IntegralImage {
     private let stride: Int
 
     public init(mask: [UInt8], width: Int, height: Int) {
+        let st = width + 1
         self.width = width
         self.height = height
-        self.stride = width + 1
-        var table = [Int32](repeating: 0, count: (width + 1) * (height + 1))
+        self.stride = st
+        var table = [Int32](repeating: 0, count: st * (height + 1))
         mask.withUnsafeBufferPointer { m in
             table.withUnsafeMutableBufferPointer { t in
                 for y in 0..<height {
                     var rowSum: Int32 = 0
                     let srcRow = y * width
-                    let dstRow = (y + 1) * stride
-                    let prevRow = y * stride
+                    let dstRow = (y + 1) * st
+                    let prevRow = y * st
                     for x in 0..<width {
                         rowSum += Int32(m[srcRow + x] != 0 ? 1 : 0)
                         t[dstRow + x + 1] = t[prevRow + x + 1] + rowSum
