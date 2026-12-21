@@ -1,0 +1,20 @@
+# macOS / Xcode
+.DS_Store
+build/
+DerivedData/
+*.xcodeproj/xcuserdata/
+*.xcworkspace/xcuserdata/
+Payload/
+*.ipa
+
+# 二进制资源（由 tools/fetch_assets.py 下载还原，不直接入库）
+SheepCore/Sources/SheepCore/Resources/templates.bin
+SheepCore/Tests/SheepCoreTests/Fixtures/shot1.jpg
+SheepCore/Tests/SheepCoreTests/Fixtures/shot4.png
+SheepCore/Tests/SheepCoreTests/Fixtures/shot5.png
+App/Assets.xcassets/AppIcon.appiconset/icon-1024.png
+
+# Python
+__pycache__/
+*.pyc
+.venv/

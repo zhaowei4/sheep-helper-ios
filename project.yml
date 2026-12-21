@@ -1,0 +1,75 @@
+# XcodeGen 工程描述文件（在 macOS 上执行 `xcodegen generate` 生成 SheepHelper.xcodeproj）
+name: SheepHelper
+options:
+  bundleIdPrefix: com.zhaowei4
+  deploymentTarget:
+    iOS: "15.0"
+  createIntermediateGroups: true
+  groupSortPosition: top
+packages:
+  SheepCore:
+    path: SheepCore
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    IPHONEOS_DEPLOYMENT_TARGET: "15.0"
+    TARGETED_DEVICE_FAMILY: "1"
+    MARKETING_VERSION: "1.0.0"
+    CURRENT_PROJECT_VERSION: "1"
+    ENABLE_BITCODE: "NO"
+    ONLY_ACTIVE_ARCH: "NO"
+targets:
+  SheepHelper:
+    type: application
+    platform: iOS
+    deploymentTarget: "15.0"
+    sources:
+      - path: App
+        excludes:
+          - "Info.plist"
+          - "*.entitlements"
+      - path: Shared
+    dependencies:
+      - package: SheepCore
+        product: SheepCore
+      - target: SheepHelperBroadcast
+        embed: true
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.zhaowei4.sheephelper
+        PRODUCT_NAME: SheepHelper
+        INFOPLIST_FILE: App/Info.plist
+        GENERATE_INFOPLIST_FILE: "NO"
+        CODE_SIGN_ENTITLEMENTS: App/SheepHelper.entitlements
+        SWIFT_OBJC_BRIDGING_HEADER: App/Bridging-Header.h
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        LD_RUNPATH_SEARCH_PATHS: "$(inherited) @executable_path/Frameworks"
+  SheepHelperBroadcast:
+    type: app-extension
+    platform: iOS
+    deploymentTarget: "15.0"
+    sources:
+      - path: BroadcastExtension
+        excludes:
+          - "Info.plist"
+          - "*.entitlements"
+      - path: Shared
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.zhaowei4.sheephelper.broadcast
+        PRODUCT_NAME: SheepHelperBroadcast
+        INFOPLIST_FILE: BroadcastExtension/Info.plist
+        GENERATE_INFOPLIST_FILE: "NO"
+        CODE_SIGN_ENTITLEMENTS: BroadcastExtension/SheepHelperBroadcast.entitlements
+        SKIP_INSTALL: "YES"
+        APPLICATION_EXTENSION_API_ONLY: "YES"
+        LD_RUNPATH_SEARCH_PATHS: "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks"
+schemes:
+  SheepHelper:
+    build:
+      targets:
+        SheepHelper: all
+    run:
+      config: Debug
+    archive:
+      config: Release

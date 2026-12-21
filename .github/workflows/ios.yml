@@ -1,0 +1,126 @@
+name: iOS Build & Test
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  APP_NAME: SheepHelper
+  DIAG_RELEASE: diagnostics
+  LATEST_RELEASE: latest
+
+jobs:
+  test:
+    name: SheepCore 单元测试 (macOS)
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 还原二进制资源（templates.bin / 测试截图 / App 图标）
+        run: python3 tools/fetch_assets.py
+
+      - name: 工具链版本
+        run: |
+          swift --version
+          xcodebuild -version
+
+      - name: swift test（识别/决策 XCTest 断言真实截图）
+        run: |
+          set -o pipefail
+          swift test --package-path SheepCore 2>&1 | tee test-output.log
+
+      - name: 上传测试日志
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-output
+          path: test-output.log
+          if-no-files-found: ignore
+
+      - name: 失败诊断日志
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tail -n 200 test-output.log > test-tail.log || true
+          gh release view "$DIAG_RELEASE" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 \
+            || gh release create "$DIAG_RELEASE" --repo "$GITHUB_REPOSITORY" --prerelease --title "诊断日志" --notes "自动上传的失败日志"
+          gh release upload "$DIAG_RELEASE" test-tail.log test-output.log --repo "$GITHUB_REPOSITORY" --clobber
+
+  build:
+    name: 构建未签名 IPA
+    needs: test
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 还原二进制资源（templates.bin / 测试截图 / App 图标）
+        run: python3 tools/fetch_assets.py
+
+      - name: 安装 XcodeGen
+        run: brew install xcodegen
+
+      - name: 生成 Xcode 工程
+        run: |
+          xcodegen generate
+          ls -la
+
+      - name: xcodebuild（Release / iphoneos / 不签名）
+        run: |
+          set -o pipefail
+          xcodebuild \
+            -project SheepHelper.xcodeproj \
+            -scheme SheepHelper \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            DEVELOPMENT_TEAM="" \
+            build 2>&1 | tee build.log | tail -n 120
+
+      - name: 打包 IPA
+        run: |
+          APP="build/Build/Products/Release-iphoneos/SheepHelper.app"
+          test -d "$APP"
+          rm -rf Payload SheepHelper-unsigned.ipa
+          mkdir -p Payload
+          cp -R "$APP" Payload/
+          zip -qry SheepHelper-unsigned.ipa Payload
+          ls -lh SheepHelper-unsigned.ipa
+          unzip -l SheepHelper-unsigned.ipa | head -n 40
+
+      - name: 上传构建产物 artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: SheepHelper-unsigned-ipa
+          path: SheepHelper-unsigned.ipa
+
+      - name: 发布到 latest（免登录下载）
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view "$LATEST_RELEASE" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 \
+            || gh release create "$LATEST_RELEASE" --repo "$GITHUB_REPOSITORY" --prerelease \
+                 --title "羊了个羊助手 · 最新未签名 IPA" \
+                 --notes "TrollStore 安装用未签名 IPA；普通自签请用 Xcode 自行签名安装（圈牌预览/相册识别可用，自动点击需 TrollStore）。"
+          gh release upload "$LATEST_RELEASE" SheepHelper-unsigned.ipa --repo "$GITHUB_REPOSITORY" --clobber
+
+      - name: 失败诊断日志
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ -f build.log ]; then tail -n 250 build.log > build-tail.log; fi
+          if [ -f build-tail.log ]; then
+            gh release view "$DIAG_RELEASE" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 \
+              || gh release create "$DIAG_RELEASE" --repo "$GITHUB_REPOSITORY" --prerelease --title "诊断日志" --notes "自动上传的失败日志"
+            gh release upload "$DIAG_RELEASE" build-tail.log build.log --repo "$GITHUB_REPOSITORY" --clobber
+          fi
