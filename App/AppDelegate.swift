@@ -2,6 +2,7 @@
 // 不使用 Storyboard / Scene：传统 AppDelegate 生命周期，方便同时管理主窗口与悬浮圈牌窗口
 
 import UIKit
+import SwiftUI
 import SheepCore
 
 @main

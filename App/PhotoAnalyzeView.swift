@@ -52,7 +52,7 @@ final class PhotoAnalyzeModel: ObservableObject {
                 return
             }
             let frame = RawFrame(width: w, height: h, bgra: buf, timestampMs: 0)
-            let scene = analyze(frame: frame, bank: bank)
+            let scene = SheepCore.analyze(frame: frame, bank: bank)
             let decision = choose(scene: scene)
             let plan = planSequence(scene: scene)
             let preview = PreviewRenderer.render(frame: frame, scene: scene, decision: decision, plan: plan, maxWidth: 700)
