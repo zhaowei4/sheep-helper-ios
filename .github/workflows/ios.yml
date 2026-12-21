@@ -9,19 +9,59 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 env:
   APP_NAME: SheepHelper
   DIAG_RELEASE: diagnostics
   LATEST_RELEASE: latest
 
 jobs:
+  assets:
+    name: 还原并固化二进制资源
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: 还原二进制资源（templates.bin / 测试截图 / App 图标）
+        run: python3 tools/fetch_assets.py
+
+      - name: 固化进仓库（仅首次；已固化则跳过）
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "418982982+github-actions[bot]@users.noreply.github.com"
+          for f in \
+            SheepCore/Sources/SheepCore/Resources/templates.bin \
+            SheepCore/Tests/SheepCoreTests/Fixtures/shot1.jpg \
+            SheepCore/Tests/SheepCoreTests/Fixtures/shot4.png \
+            SheepCore/Tests/SheepCoreTests/Fixtures/shot5.png \
+            App/Assets.xcassets/AppIcon.appiconset/icon-1024.png; do
+            if ! git ls-files --error-unmatch "$f" >/dev/null 2>&1; then
+              git add -f "$f"
+            fi
+          done
+          if ! git diff --cached --quiet; then
+            git commit -m "chore(assets): 固化还原后的二进制资源 [skip ci]"
+            git push origin HEAD:main || (git pull --rebase origin main && git push origin HEAD:main)
+            echo "已固化进仓库"
+          else
+            echo "二进制资源已在仓库中，无需提交"
+          fi
+
   test:
     name: SheepCore 单元测试 (macOS)
+    needs: assets
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: main
 
-      - name: 还原二进制资源（templates.bin / 测试截图 / App 图标）
+      - name: 还原二进制资源（仓库已固化的文件自动跳过）
         run: python3 tools/fetch_assets.py
 
       - name: 工具链版本
@@ -54,12 +94,14 @@ jobs:
 
   build:
     name: 构建未签名 IPA
-    needs: test
+    needs: [assets, test]
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: main
 
-      - name: 还原二进制资源（templates.bin / 测试截图 / App 图标）
+      - name: 还原二进制资源（仓库已固化的文件自动跳过）
         run: python3 tools/fetch_assets.py
 
       - name: 安装 XcodeGen
