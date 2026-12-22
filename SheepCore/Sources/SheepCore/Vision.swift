@@ -95,6 +95,8 @@ public func findTrayBox(_ frame: RawFrame) -> IntBox? {
         let w = Double(s.width)
         let h = Double(s.height)
         if w > Double(W) * 0.5 && h > 0.04 * Double(H) && h < 0.35 * Double(H) && w / max(h, 1.0) > 2.2 {
+            // 排除“木色装饰/栅栏”误检：真卡槽是实心木条（填充率≈0.33~0.51），稀疏木色连通域不算
+            if Double(s.area) <= 0.28 * w * h { continue }
             if s.area > bestArea {
                 bestArea = s.area
                 best = IntBox(x1: s.x, y1: s.y, x2: s.x + s.width, y2: s.y + s.height)
