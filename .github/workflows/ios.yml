@@ -51,6 +51,17 @@ jobs:
           set -o pipefail
           swift test --package-path SheepCore 2>&1 | tee test-output.log
 
+      - name: 上传测试日志到 diagnostics release（每次运行都传，匿名可下载）
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ -f test-output.log ]; then
+            gh release view "$DIAG_RELEASE" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 \
+              || gh release create "$DIAG_RELEASE" --repo "$GITHUB_REPOSITORY" --prerelease --title "诊断日志" --notes "自动上传的测试/构建日志" || true
+            gh release upload "$DIAG_RELEASE" test-output.log --repo "$GITHUB_REPOSITORY" --clobber || true
+          fi
+
       - name: 安装 XcodeGen
         run: brew install xcodegen
 

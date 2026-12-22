@@ -23,7 +23,8 @@ final class SolverTests: XCTestCase {
         XCTAssertEqual(dec.action, "click")
         XCTAssertEqual(dec.kind, "yarn")
         XCTAssertNotNil(dec.card)
-        XCTAssertEqual(dec.reason.hasPrefix("凑成三张直接消除"), true, dec.reason)
+        // shot1：卡槽 yarn×1 + 顶层 yarn×2 → 连续点两张凑成三张消除
+        XCTAssertEqual(dec.reason.hasPrefix("连点两张凑成三张消除"), true, dec.reason)
     }
 
     func testPropFallbackWhenNoSafeClick() {

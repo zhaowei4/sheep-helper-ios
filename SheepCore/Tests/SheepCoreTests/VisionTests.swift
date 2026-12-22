@@ -35,6 +35,10 @@ final class VisionTests: XCTestCase {
 
     func testShot4DensePile() {
         let sc = Fixtures.shot4
+        print("SHOT4_DEBUG face=\(sc.faceSize) clickable=\(sc.clickable.count) covered=\(sc.covered.count) kinds=\(kindCounts(sc.clickable))")
+        for c in sc.clickable.sorted(by: { $0.cy < $1.cy || ($0.cy == $1.cy && $0.cx < $1.cx) }) {
+            print("SHOT4_CARD \(c.x),\(c.y) \(c.kind ?? "nil") score=\(c.score) ring=\(c.ring)")
+        }
         XCTAssertEqual(sc.clickable.count, 24, "clickable kinds=\(kindCounts(sc.clickable))")
         let plan = planSequence(scene: sc)
         let kinds = plan.prefix(9).map { $0.kind }
