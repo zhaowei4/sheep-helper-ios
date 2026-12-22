@@ -20,8 +20,15 @@ env:
 
 jobs:
   mac:
-    name: 单元测试 + 构建未签名 IPA (macOS)
-    runs-on: macos-latest
+    name: 单元测试 + 构建未签名 IPA (${{ matrix.label }})
+    # 2026-11 起 GitHub 托管 macOS 机器容量紧张：单个标签排队 15 分钟常被自动取消。
+    # 同时向 arm64 与两个 Intel 镜像标签排队（不同机器池），任一成功即发布 IPA；fail-fast 关闭，以免一条腿被取消拖累其它腿。
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        label: [macos-latest, macos-26-intel, macos-15-intel]
+    runs-on: ${{ matrix.label }}
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
@@ -83,7 +90,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: logs
+          name: logs-${{ matrix.label }}
           path: |
             test-output.log
             build.log
@@ -95,17 +102,24 @@ jobs:
         with:
           name: SheepHelper-unsigned-ipa
           path: SheepHelper-unsigned.ipa
+          overwrite: true
 
       - name: 发布到 latest（免登录下载）
         if: success()
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release view "$LATEST_RELEASE" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 \
-            || gh release create "$LATEST_RELEASE" --repo "$GITHUB_REPOSITORY" --prerelease \
-                 --title "羊了个羊助手 · 最新未签名 IPA" \
-                 --notes "TrollStore 安装用未签名 IPA。"
-          gh release upload "$LATEST_RELEASE" SheepHelper-unsigned.ipa --repo "$GITHUB_REPOSITORY" --clobber
+          for i in 1 2 3 4; do
+            gh release view "$LATEST_RELEASE" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 \
+              || gh release create "$LATEST_RELEASE" --repo "$GITHUB_REPOSITORY" --prerelease \
+                   --title "羊了个羊助手 · 最新未签名 IPA" \
+                   --notes "TrollStore 安装用未签名 IPA。" || true
+            if gh release upload "$LATEST_RELEASE" SheepHelper-unsigned.ipa --repo "$GITHUB_REPOSITORY" --clobber; then
+              exit 0
+            fi
+            sleep 5
+          done
+          exit 1
 
       - name: 失败诊断日志
         if: failure()
